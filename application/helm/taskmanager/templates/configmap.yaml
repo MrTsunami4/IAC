@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskmanager-config
+  labels:
+    app: taskmanager
+data:
+  DATABASE_URL: { { .Values.database.url } }

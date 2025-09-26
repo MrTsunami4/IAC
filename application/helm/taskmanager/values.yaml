@@ -1,0 +1,29 @@
+replicaCount: 3
+image:
+  repository: <votre-registry>/taskmanager
+  tag: "latest"
+  pullPolicy: IfNotPresent
+service:
+  type: ClusterIP
+  port: 80
+ingress:
+  enabled: true
+  className: "nginx"
+  hosts:
+    - host: <votre-domaine>
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: taskmanager-tls
+      hosts:
+        - <votre-domaine>
+database:
+  url: "postgresql://user:password@host:port/dbname"
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi

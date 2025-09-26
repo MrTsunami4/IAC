@@ -1,0 +1,52 @@
+# Exemple de pipeline CI/CD (GitHub Actions)
+
+name: CI/CD Task Manager
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+
+jobs:
+    build-test-push:
+        runs-on: ubuntu-latest
+        env:
+            REGISTRY: ${{ secrets.REGISTRY }}
+            IMAGE: ${{ secrets.REGISTRY }}/taskmanager:latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v3
+            - name: Set up Python
+              uses: actions/setup-python@v4
+              with:
+                  python-version: "3.11"
+            - name: Install dependencies
+              run: |
+                  pip install -r application/requirements.txt
+            - name: Run tests
+              run: |
+                  pytest application
+            - name: Build Docker image
+              run: |
+                  docker build -t $IMAGE application
+            - name: Login to registry
+              run: |
+                  echo ${{ secrets.REGISTRY_PASSWORD }} | docker login ${{ secrets.REGISTRY }} -u ${{ secrets.REGISTRY_USER }} --password-stdin
+            - name: Push Docker image
+              run: |
+                  docker push $IMAGE
+
+    deploy:
+        needs: build-test-push
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v3
+            - name: Set up Helm
+              uses: azure/setup-helm@v3
+            - name: Deploy Helm chart
+              env:
+                  KUBECONFIG: ${{ secrets.KUBECONFIG }}
+              run: |
+                  helm upgrade --install taskmanager ./application/helm/taskmanager --namespace taskmanager --create-namespace --set image.repository=${{ env.REGISTRY }}/taskmanager --set image.tag=latest
